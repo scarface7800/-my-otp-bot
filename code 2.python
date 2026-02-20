@@ -1,0 +1,45 @@
+from flask import Flask, request
+from telegram import Update
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+import os
+import logging
+
+app = Flask(__name__)
+BOT_TOKEN = os.getenv('8525262086:AAHl5e412_Xod9wxdQVTuJNwcQ8dlJrC4P0')
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🔐 OTP Verifier Active!\n\n"
+        "Send me any OTP message:\n"
+        "`Your OTP is 123456`\n\n"
+        "I'll verify if it's safe! ✅"
+    )
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text.lower()
+    
+    # Real OTP patterns detect
+    if any(char.isdigit() for char in text):
+        if 'otp' in text or 'code' in text:
+            await update.message.reply_text(
+                "⚠️ OTP DETECTED!\n\n"
+                "❌ NEVER share OTP!\n"
+                "✅ Banks never ask OTP\n"
+                "✅ Mark as spam\n\n"
+                f"📱 Suspicious: {text[:50]}..."
+            )
+        else:
+            await update.message.reply_text("✅ Safe message!")
+    else:
+        await update.message.reply_text("ℹ️ Forward suspicious messages!")
+
+def main():
+    application = Application.builder().token(BOT_TOKEN).build()
+    application.add_handler(CommandHandler("start", start))
+    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    
+    # Webhook setup
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
+
+if __name__ == '__main__':
+    main()
